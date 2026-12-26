@@ -2,6 +2,9 @@
 
 lets a [rock](https://documentation.ubuntu.com/rockcraft/) use [chisel](https://github.com/canonical/chisel) slices which haven't landed in [chisel-releases](https://github.com/canonical/chisel-releases) yet. at build time, local-slices overlays them on a clone of chisel-releases.
 
+> [!WARNING]
+> this part is for developing slices easily and consistently in the rockcrafters org, with the intent of upstreaming them to chisel-releases. it ought *not* to be used for any production rock.
+
 put slice files in `slices/`, next to `rockcraft.yaml`:
 
 - `<package>.yaml` for a package chisel-releases doesn't have.
