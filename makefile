@@ -17,11 +17,12 @@ all:  ## Clone chisel-releases and add the slices (set SLICES=.. RELEASE=..)
 
 .PHONY: install
 install:  ## Copy the result into DESTDIR
-	cp -R chisel-releases "$(DESTDIR)/"
+	mkdir -p "$(DESTDIR)/local-slices"
+	cp -R bin chisel-releases "$(DESTDIR)/local-slices/"
 
 .PHONY: lint
 lint:  ## Run shellcheck
-	shellcheck apply-slices test.bats
+	shellcheck apply-slices bin/* test.bats
 
 .PHONY: test
 test:  ## Run the tests (needs bats)

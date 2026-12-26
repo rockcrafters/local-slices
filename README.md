@@ -16,24 +16,25 @@ parts:
     source: https://github.com/rockcrafters/local-slices.git
     source-type: git
     source-tag: r1
-    prime: [-chisel-releases]
+    prime: [-local-slices]  # <- important
 
   hello:
     plugin: nil
-    after: [local-slices]
+    after: [local-slices]  # <- also important
     override-build: |
-      chisel cut --release "${CRAFT_STAGE}/chisel-releases" \
-        --arch "${CRAFT_ARCH_BUILD_FOR}" --root "${CRAFT_PART_INSTALL}" \
+      "${CRAFT_STAGE}"/local-slices/bin/chisel cut \
+        --arch "${CRAFT_ARCH_BUILD_FOR}" \
+        --root "${CRAFT_PART_INSTALL}" \
         base-files_base hello_bins
 ```
 
-- `prime` keeps the definitions out of the rock.
-- `stage-slices` can't see local slices, so use it only for parts which don't need any.
-- rockcraft makes absolute symlinks relative for `stage-slices` but not for your own `chisel cut`, so two parts with the same link can clash.
+- `prime` keeps the definitions and scripts out of the rock.
+- `bin/chisel` runs the usual chisel. its `cut` uses `local-slices/chisel-releases` unless given another `--release`, and runs `bin/normalize` on the root afterwards. call it by its path, not through `PATH`.
+- `bin/normalize <root>` follows what rockcraft does for `stage-slices`, so that the same slice cut either way doesn't clash. it makes absolute symlinks relative, drops suid and sgid bits, points python shebangs at `/usr/bin/env` and removes `sitecustomize.py`.
 
-the build fails if a `.yaml` is now in chisel-releases or a `.patch` no longer applies, listing every failing file. that usually means the slices have landed, so drop the local copy.
+the build fails if a `.yaml` is now in chisel-releases or a `.patch` no longer applies, listing every failing file.
 
-rockcraft doesn't notice changes in `slices/`. run `rockcraft clean local-slices` after editing `slices/`, or to get a newer chisel-releases.
+NOTE: rockcraft doesn't notice changes in `slices/`. run `rockcraft clean local-slices` after editing `slices/`, or to get a newer chisel-releases.
 
 ## options
 

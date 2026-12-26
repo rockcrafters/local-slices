@@ -53,3 +53,74 @@ EOF
     rmdir slices
     run ! apply_slices
 }
+
+@test "makes symlinks relative if their target is in the root" {
+    mkdir -p root/run root/var root/usr/bin
+    : >root/usr/bin/gawk
+    ln -s /run root/var/run
+    ln -s /usr/bin/gawk root/usr/bin/awk
+    ln -s /etc/localtime root/localtime
+    "${BATS_TEST_DIRNAME}/bin/normalize" root
+    [ "$(readlink root/var/run)" = ../run ]
+    [ "$(readlink root/usr/bin/awk)" = gawk ]
+    [ "$(readlink root/localtime)" = /etc/localtime ]
+}
+
+@test "drops suid and sgid bits" {
+    mkdir root
+    : >root/mount
+    # macos only allows sgid for a group of your own
+    chgrp "$(id -g)" root/mount
+    chmod 6755 root/mount
+    "${BATS_TEST_DIRNAME}/bin/normalize" root
+    [ -x root/mount ]
+    [ ! -u root/mount ]
+    [ ! -g root/mount ]
+}
+
+@test "points python shebangs at env" {
+    mkdir root
+    printf '#!/usr/bin/python3\npass\n' >root/plain
+    printf '#!/usr/bin/python3 -Es\nimport sys; print(sys.argv[1:], sys.flags.isolated)\n' >root/args
+    printf '#!/bin/sh\n# python\n' >root/other
+    chmod +x root/args
+    "${BATS_TEST_DIRNAME}/bin/normalize" root
+    [ "$(cat root/plain)" = $'#!/usr/bin/env python3\npass' ]
+    [ "$(head -n 2 root/args)" = $'#!/bin/sh\n\'\'\'\'exec python3 -Es -- "$0" "$@" # \'\'\'' ]
+    [ "$(root/args 'a b')" = "['a b'] 0" ]
+    [ "$(cat root/other)" = $'#!/bin/sh\n# python' ]
+}
+
+@test "removes sitecustomize.py" {
+    mkdir -p root/usr/lib/python3.14
+    : >root/usr/lib/python3.14/sitecustomize.py
+    : >root/usr/lib/python3.14/site.py
+    "${BATS_TEST_DIRNAME}/bin/normalize" root
+    [ "$(ls root/usr/lib/python3.14)" = site.py ]
+}
+
+# stands in for the real chisel, and prints its arguments
+fake_chisel() {
+    mkdir -p fake root/run
+    printf '#!/bin/sh\necho "$@"\nln -s /run root/link\n' >fake/chisel
+    chmod +x fake/chisel
+    PATH="${PWD}/fake:${PATH}"
+}
+
+@test "cuts from the staged release and normalizes the root" {
+    fake_chisel
+    run -0 "${BATS_TEST_DIRNAME}/bin/chisel" cut --root root foo_bins
+    [ "${output}" = "cut --release ${BATS_TEST_DIRNAME}/chisel-releases --ignore=unmaintained --ignore=unstable --root root foo_bins" ]
+    [ "$(readlink root/link)" = run ]
+}
+
+@test "passes other commands on to chisel" {
+    fake_chisel
+    run -0 "${BATS_TEST_DIRNAME}/bin/chisel" find --release x foo
+    [ "${output}" = "find --release x foo" ]
+}
+
+@test "refuses to run from PATH" {
+    fake_chisel
+    PATH="${BATS_TEST_DIRNAME}/bin:${PATH}" run -1 chisel cut --root root foo_bins
+}

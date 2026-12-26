@@ -1,0 +1,29 @@
+#!/bin/sh -e
+# chisel, but cut uses the release with the local slices by default, and
+# normalizes the root afterwards
+#
+# usage: same as chisel
+
+here=$(cd "$(dirname "$0")" && pwd)
+case ":${PATH}:" in
+    (*":${here}:"*)
+        # it would find itself instead of the real chisel
+        printf 'call %s by its path, and take it out of PATH\n' "${here}/chisel" >&2
+        exit 1
+        ;;
+esac
+
+[ "$1" = cut ] || exec chisel "$@"
+shift
+# rockcraft ignores the same two for stage-slices
+chisel cut --release "${here%/*}/chisel-releases" \
+    --ignore=unmaintained --ignore=unstable "$@"
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        (--root=*) root="${1#*=}" ;;
+        (--root) root="$2" ;;
+    esac
+    shift
+done
+"${here}/normalize" "${root}"
