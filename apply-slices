@@ -1,5 +1,4 @@
 #!/bin/sh -e
-# shellcheck shell=dash
 # lays a rock's own slice definitions over a clone of chisel-releases
 #
 # usage: apply-slices <slices-dir> <clone>
@@ -9,51 +8,31 @@
 #
 # fails if chisel-releases has caught up with any of them
 
-_fail() {
-    printf 'local-slices: %s\n' "$1" >&2
-    exit 1
-}
+slices=$(cd "$1" && pwd)
+cd "$2"
 
-main() {
-    local slices file name problems
-    if [ $# -ne 2 ]; then
-        printf 'usage: apply-slices <slices-dir> <clone>\n' >&2
-        exit 2
-    fi
-    [ -d "$1" ] || _fail "there is no $1"
-    slices=$(cd "$1" && pwd)
-    # without its own .git, git apply may find another repo further up. it then
-    # skips every file, and succeeds
-    if [ ! -e "$2/.git" ] || [ ! -f "$2/chisel.yaml" ]; then
-        _fail "$2 is not a clone of chisel-releases"
-    fi
-    cd "$2"
-
-    problems=0
-    for file in "${slices}"/*; do
-        [ -e "${file}" ] || continue
-        name="${file##*/}"
-        case "${name}" in
-            (*.yaml)
-                if [ ! -e "slices/${name}" ]; then
-                    cp "${file}" slices/
-                    continue
-                fi
+status=0
+for file in "${slices}"/*; do
+    name="${file##*/}"
+    case "${name}" in
+        (*.yaml)
+            if [ -e "slices/${name}" ]; then
                 printf '%s is in chisel-releases, drop it or make it a patch\n' "${name}" >&2
-                ;;
-            (*.patch)
-                if git apply "${file}"; then
-                    continue
-                fi
+                status=1
+            else
+                cp "${file}" slices/
+            fi
+            ;;
+        (*.patch)
+            if ! git apply "${file}"; then
                 printf '%s does not apply to chisel-releases, drop it or redo it\n' "${name}" >&2
-                ;;
-            (*)
-                printf '%s is neither a .yaml nor a .patch\n' "${name}" >&2
-                ;;
-        esac
-        problems=$((problems + 1))
-    done
-    [ "${problems}" -eq 0 ] || _fail "can't use ${problems} of the files in ${slices}"
-}
-
-main "$@"
+                status=1
+            fi
+            ;;
+        (*)
+            printf '%s is neither a .yaml nor a .patch\n' "${name}" >&2
+            status=1
+            ;;
+    esac
+done
+exit "${status}"

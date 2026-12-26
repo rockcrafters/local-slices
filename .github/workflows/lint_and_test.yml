@@ -1,0 +1,25 @@
+name: lint_and_test
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+jobs:
+  lint_and_test:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+    - name: Install bats
+      run: sudo apt-get update && sudo apt-get install -y bats
+
+    - name: Lint
+      run: make lint
+
+    - name: Test
+      run: make test

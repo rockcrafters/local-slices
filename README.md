@@ -1,15 +1,13 @@
 # local-slices
 
-lets a [rock](https://documentation.ubuntu.com/rockcraft/) use [chisel](https://github.com/canonical/chisel) slices which are still in development. the definitions live in the rock's own repo until they land in [chisel-releases](https://github.com/canonical/chisel-releases), and this puts them on top of it when the rock is built.
+lets a [rock](https://documentation.ubuntu.com/rockcraft/) use [chisel](https://github.com/canonical/chisel) slices which haven't landed in [chisel-releases](https://github.com/canonical/chisel-releases) yet. at build time, local-slices overlays them on a clone of chisel-releases.
 
-## use
+put slice files in `slices/`, next to `rockcraft.yaml`:
 
-put the definitions in `slices/`, next to `rockcraft.yaml`:
+- `<package>.yaml` for a package chisel-releases doesn't have.
+- `<package>.patch` for a change to an existing package, as a `git diff` from a chisel-releases checkout.
 
-- `<package>.yaml` for a package which chisel-releases doesn't have.
-- `<package>.patch` for a change to one it does, as `git diff` prints it in a checkout of chisel-releases.
-
-then add the part, and cut from what it stages:
+add the part and cut from what it stages:
 
 ```yaml
 parts:
@@ -29,24 +27,17 @@ parts:
         base-files_base hello_bins
 ```
 
-- `prime` keeps the definitions themselves out of the rock.
-- `stage-slices` can't see local slices, since rockcraft always cuts those from the real chisel-releases. it's fine for parts which don't need any.
-- rockcraft makes absolute symlinks relative for `stage-slices`, but not for a `chisel cut` of your own. two parts with the same link can clash over that.
+- `prime` keeps the definitions out of the rock.
+- `stage-slices` can't see local slices, so use it only for parts which don't need any.
+- rockcraft makes absolute symlinks relative for `stage-slices` but not for your own `chisel cut`, so two parts with the same link can clash.
 
-## when the build fails
+the build fails if a `.yaml` is now in chisel-releases or a `.patch` no longer applies, listing every failing file. that usually means the slices have landed, so drop the local copy.
 
-it fails if a `.yaml` is in chisel-releases by now, or if a `.patch` doesn't apply any more. that usually means the slices have landed, so drop the local copy. all such files are listed in one go.
-
-rockcraft doesn't notice changes in `slices/`. after one, or to get a newer chisel-releases, run `rockcraft clean local-slices`.
+rockcraft doesn't notice changes in `slices/`. run `rockcraft clean local-slices` after editing `slices/`, or to get a newer chisel-releases.
 
 ## options
 
-set these with `make-parameters`, e.g. `make-parameters: [RELEASE=ubuntu-26.04]`:
+set with `make-parameters`, e.g. `make-parameters: [RELEASE=ubuntu-26.04]`:
 
-- `SLICES` is the dir with the definitions, `${CRAFT_PROJECT_DIR}/slices` by default.
-- `RELEASE` is the branch of chisel-releases, by default the one for the ubuntu version of the build environment.
-- `REPO` is where to clone it from.
-
-## development
-
-`make verify` runs shellcheck and the tests. `make help` lists the rest.
+- `SLICES` is the definitions dir, `${CRAFT_PROJECT_DIR}/slices` by default.
+- `RELEASE` is the chisel-releases branch, by default the one for the build environment's ubuntu version.
