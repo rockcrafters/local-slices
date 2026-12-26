@@ -18,7 +18,7 @@ parts:
     plugin: make
     source: https://github.com/rockcrafters/local-slices.git
     source-type: git
-    source-tag: r1
+    source-tag: v0
     prime: [-local-slices]  # <- important
 
   hello:
@@ -31,6 +31,7 @@ parts:
         base-files_base hello_bins
 ```
 
+- `source-tag` can be `v0` or `v0.1`, which move to the newest matching release, or a fixed one like `v0.1.0`.
 - `prime` keeps the definitions and scripts out of the rock.
 - `bin/chisel` runs the usual chisel. its `cut` uses `local-slices/chisel-releases` unless given another `--release`, and runs `bin/normalize` on the root afterwards. call it by its path, not through `PATH`.
 - `bin/normalize <root>` follows what rockcraft does for `stage-slices`, so that the same slice cut either way doesn't clash. it makes absolute symlinks relative, drops suid and sgid bits, points python shebangs at `/usr/bin/env` and removes `sitecustomize.py`.
