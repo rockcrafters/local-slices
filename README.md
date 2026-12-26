@@ -34,7 +34,8 @@ parts:
 
 the build fails if a `.yaml` is now in chisel-releases or a `.patch` no longer applies, listing every failing file.
 
-NOTE: rockcraft doesn't notice changes in `slices/`. run `rockcraft clean local-slices` after editing `slices/`, or to get a newer chisel-releases.
+> [!NOTE]
+> rockcraft doesn't notice changes in `slices/`. run `rockcraft clean local-slices` after editing `slices/`, or to get a newer chisel-releases.
 
 ## options
 
