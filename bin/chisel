@@ -1,6 +1,6 @@
 #!/bin/sh -e
-# chisel, but cut uses the release with the local slices by default, and
-# normalizes the root afterwards
+# chisel, but cut uses the release with the local slices and the arch and
+# install dir of the part by default, and normalizes the root afterwards
 #
 # usage: same as chisel
 
@@ -17,8 +17,11 @@ esac
 shift
 # rockcraft ignores the same two for stage-slices
 chisel cut --release "${here%/*}/chisel-releases" \
-    --ignore=unmaintained --ignore=unstable "$@"
+    --ignore=unmaintained --ignore=unstable \
+    ${CRAFT_ARCH_BUILD_FOR:+--arch "${CRAFT_ARCH_BUILD_FOR}"} \
+    ${CRAFT_PART_INSTALL:+--root "${CRAFT_PART_INSTALL}"} "$@"
 
+root=${CRAFT_PART_INSTALL}
 while [ $# -gt 0 ]; do
     case "$1" in
         (--root=*) root="${1#*=}" ;;

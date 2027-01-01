@@ -114,6 +114,23 @@ fake_chisel() {
     [ "$(readlink root/link)" = run ]
 }
 
+@test "cuts for the arch and into the install dir of the part" {
+    fake_chisel
+    CRAFT_ARCH_BUILD_FOR=arm64 CRAFT_PART_INSTALL=root \
+        run -0 "${BATS_TEST_DIRNAME}/bin/chisel" cut foo_bins
+    [ "${output}" = "cut --release ${BATS_TEST_DIRNAME}/chisel-releases --ignore=unmaintained --ignore=unstable --arch arm64 --root root foo_bins" ]
+    [ "$(readlink root/link)" = run ]
+}
+
+@test "normalizes the root it was given over the install dir" {
+    fake_chisel
+    mkdir -p part/run
+    ln -s /run part/link
+    CRAFT_PART_INSTALL=part run -0 "${BATS_TEST_DIRNAME}/bin/chisel" cut --root root foo_bins
+    [ "$(readlink root/link)" = run ]
+    [ "$(readlink part/link)" = /run ]
+}
+
 @test "passes other commands on to chisel" {
     fake_chisel
     run -0 "${BATS_TEST_DIRNAME}/bin/chisel" find --release x foo
